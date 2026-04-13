@@ -1,0 +1,139 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "O-max Hub",
+   LoadingTitle = "O-max Hub กำลังเริ่มต้น...",
+   LoadingSubtitle = "สคริปต์สำหรับผู้ติดตาม",
+   ConfigurationSaving = { Enabled = false },
+   KeySystem = false
+})
+
+local MainTab = Window:CreateTab("ฟังก์ชันหลัก", 4483362458)
+local KillTab = Window:CreateTab("ระบบต่อสู้", 4483362458)
+
+local ESPEnabled = false
+local KillingAll = false
+local AntiAFKEnabled = false
+
+-- [[ 🛡️ ระบบ Anti-AFK ]]
+local function SetupAntiAFK()
+    local VirtualUser = game:GetService("VirtualUser")
+    game.Players.LocalPlayer.Idled:Connect(function()
+        if AntiAFKEnabled then
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
+        end
+    end)
+end
+SetupAntiAFK()
+
+-- [[ 👁️ ระบบ ESP มองทะลุ ]]
+local function UpdateESP()
+    while ESPEnabled do
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player ~= game.Players.LocalPlayer and player.Character then
+                -- Highlight (ตัวแดง)
+                if not player.Character:FindFirstChild("OmaxHighlight") then
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "OmaxHighlight"
+                    highlight.Parent = player.Character
+                    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                end
+                -- Anti-Invisible (แก้ล่องหน)
+                for _, part in pairs(player.Character:GetDescendants()) do
+                    if (part:IsA("BasePart") or part:IsA("MeshPart")) and part.Transparency >= 0.9 then
+                        part.Transparency = 0.5
+                    end
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+end
+
+-- [[ 💀 ระบบ Kill All ]]
+local function KillAll()
+    local lp = game.Players.LocalPlayer
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if not KillingAll then break end
+        if v ~= lp and v.Character and v.Character:FindFirstChild("Humanoid") and v.Character.Humanoid.Health > 0 then
+            local tool = lp.Character:FindFirstChildOfClass("Tool") or lp.Backpack:FindFirstChildOfClass("Tool")
+            if tool then
+                tool.Parent = lp.Character
+                local targetHRP = v.Character:FindFirstChild("HumanoidRootPart")
+                if targetHRP then
+                    repeat
+                        if not KillingAll or not v.Character or not v.Character:FindFirstChild("Humanoid") then break end
+                        tool:Activate()
+                        lp.Character.HumanoidRootPart.CFrame = targetHRP.CFrame * CFrame.new(0, 0, 2.5)
+                        task.wait(0.1)
+                    until v.Character.Humanoid.Health <= 0
+                    task.wait(0.3)
+                end
+            end
+        end
+    end
+    KillingAll = false
+end
+
+-- [[ 📍 ระบบปุ่มลอย ]]
+local ScreenGui = Instance.new("ScreenGui")
+local TPButton = Instance.new("TextButton")
+ScreenGui.Name = "OmaxFloatingUI"; ScreenGui.Parent = game.CoreGui; ScreenGui.Enabled = false
+
+TPButton.Parent = ScreenGui; TPButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+TPButton.Position = UDim2.new(0, 15, 0, 250); TPButton.Size = UDim2.new(0, 65, 0, 65)
+TPButton.Text = "TP BACK"; TPButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TPButton.Draggable = true; TPButton.BorderSizePixel = 0
+local UICorner = Instance.new("UICorner"); UICorner.CornerRadius = UDim.new(1, 0); UICorner.Parent = TPButton
+
+TPButton.MouseButton1Click:Connect(function()
+    local lp = game.Players.LocalPlayer
+    local target = nil; local dist = math.huge
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= lp and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (lp.Character.HumanoidRootPart.Position - p.Character.HumanoidRootPart.Position).Magnitude
+            if d < dist then target = p; dist = d end
+        end
+    end
+    if target then lp.Character.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3) end
+end)
+
+-- [[ 🖱️ เมนู UI ]]
+
+MainTab:CreateToggle({
+   Name = "เปิด Anti-AFK (กันหลุด)",
+   CurrentValue = false,
+   Callback = function(Value) AntiAFKEnabled = Value end,
+})
+
+MainTab:CreateToggle({
+   Name = "เปิด ESP (มองทะลุ)",
+   CurrentValue = false,
+   Callback = function(Value)
+        ESPEnabled = Value
+        if Value then task.spawn(UpdateESP) end
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "แสดงปุ่มลอยวาร์ป",
+   CurrentValue = false,
+   Callback = function(Value) ScreenGui.Enabled = Value end,
+})
+
+KillTab:CreateToggle({
+   Name = "เริ่มระบบ KILL ALL (สังหารหมู่)",
+   CurrentValue = false,
+   Callback = function(Value)
+        KillingAll = Value
+        if Value then task.spawn(KillAll) end
+   end,
+})
+
+MainTab:CreateButton({
+   Name = "ปิดสคริปต์ O-max Hub",
+   Callback = function() ScreenGui:Destroy(); Rayfield:Destroy() end,
+})
+
